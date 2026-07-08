@@ -2,6 +2,12 @@
 
 Minimal encoder-decoder Transformer (Vaswani et al., 2017) implemented from scratch in PyTorch.
 
+## Interactive Visualization
+
+Open `index.html` in a browser to explore an interactive SVG walkthrough of the full
+encoder-decoder architecture, including positional encodings, multi-head attention,
+residual connections, layer norms, feed-forward networks, and output logits.
+
 ## Usage
 
 ```bash
