@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Transformer Architecture — Interactive Visualization</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+
+        /* ---- surface & text ---- */
+        --bg-0: #eef1f8;
+        --surface: #ffffff;
+        --surface-veil: rgba(255, 255, 255, 0.7);
+        --border: #e1e6f0;
+        --border-strong: #cdd5e6;
+        --grid: #e7ebf4;
+
+        --text-1: #0f1729;
+        --text-2: #4b5670;
+        --text-3: #8894ab;
+
+        /* ---- accent system (one hue family per architecture role) ---- */
+        --embed: #4361ee;
+        --embed-ink: #2f43c9;
+        --embed-soft: #e7ebff;
+
+        --attn: #0ea472;
+        --attn-ink: #0a7d57;
+        --attn-soft: #d9f5e8;
+
+        --ff: #e08e0b;
+        --ff-ink: #b3700a;
+        --ff-soft: #fdf0d8;
+
+        --residual: #6b7690;
+        --residual-ink: #4d5670;
+        --residual-soft: #eef1f6;
+
+        --decoder: #8b5cf6;
+        --decoder-ink: #6d38e0;
+        --decoder-soft: #f0e9ff;
+
+        --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+        --shadow-md: 0 8px 24px rgba(21, 30, 55, 0.08);
+        --shadow-lg: 0 24px 60px rgba(21, 30, 55, 0.14);
+
+        --radius-sm: 10px;
+        --radius-md: 16px;
+        --radius-lg: 24px;
+
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+        --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        color: var(--text-1);
+        background: var(--bg-0);
+        background-image:
+          radial-gradient(680px circle at 8% -8%, rgba(67, 97, 238, 0.14), transparent 60%),
+          radial-gradient(620px circle at 96% 0%, rgba(14, 164, 114, 0.12), transparent 55%),
+          radial-gradient(900px circle at 50% 100%, rgba(139, 92, 246, 0.08), transparent 60%);
+        background-attachment: fixed;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      @keyframes rise-in {
+        from {
+          opacity: 0;
+          transform: translateY(14px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes soft-pulse {
+        0%, 100% {
+          opacity: 0.55;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      @keyframes grow-up {
+        from {
+          transform: scaleY(0);
+        }
+        to {
+          transform: scaleY(1);
+        }
+      }
+
+      @keyframes chip-in {
+        from {
+          opacity: 0;
+          transform: translateX(-6px) scale(0.92);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0) scale(1);
+        }
+      }
+
+      .page {
+        width: min(1440px, calc(100vw - 40px));
+        margin: 0 auto;
+        padding: 40px 0 56px;
+      }
+
+      /* ---------------- header ---------------- */
+
+      .top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 28px;
+        animation: rise-in 0.5s var(--ease) both;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        letter-spacing: -0.01em;
+        color: var(--text-2);
+      }
+
+      .brand-mark {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: linear-gradient(135deg, var(--embed), var(--decoder));
+        box-shadow: var(--shadow-sm);
+        display: grid;
+        place-items: center;
+        color: white;
+        font-size: 0.8rem;
+        font-weight: 800;
+      }
+
+      .top-bar a.repo-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--text-2);
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+        box-shadow: var(--shadow-sm);
+        transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), color 180ms var(--ease);
+      }
+
+      .top-bar a.repo-link:hover {
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-md);
+        color: var(--text-1);
+      }
+
+      .hero {
+        display: flex;
+        justify-content: space-between;
+        gap: 32px;
+        align-items: flex-end;
+        margin-bottom: 22px;
+        flex-wrap: wrap;
+        animation: rise-in 0.55s var(--ease) both;
+        animation-delay: 0.05s;
+      }
+
+      .hero-copy {
+        max-width: 680px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--embed-ink);
+        background: var(--embed-soft);
+        padding: 6px 12px;
+        border-radius: 999px;
+        margin-bottom: 14px;
+      }
+
+      .hero h1 {
+        margin: 0;
+        font-size: clamp(1.9rem, 3vw, 2.7rem);
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        font-weight: 800;
+      }
+
+      .hero p {
+        margin: 12px 0 0;
+        color: var(--text-2);
+        font-size: 1.02rem;
+        line-height: 1.65;
+      }
+
+      .hero code {
+        font-family: var(--font-mono);
+        background: var(--embed-soft);
+        padding: 2px 6px;
+        border-radius: 6px;
+      }
+
+      .stat-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .stat-card {
+        min-width: 108px;
+        padding: 12px 16px;
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-sm);
+        transition: transform 180ms var(--ease), box-shadow 180ms var(--ease);
+      }
+
+      .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+      }
+
+      .stat-card .value {
+        font-size: 1.35rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      .stat-card .label {
+        margin-top: 2px;
+        font-size: 0.74rem;
+        color: var(--text-3);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-weight: 600;
+      }
+
+      /* ---------------- toolbar ---------------- */
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        margin-bottom: 14px;
+        border-radius: var(--radius-md);
+        background: var(--surface-veil);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(10px);
+        position: sticky;
+        top: 12px;
+        z-index: 20;
+        box-shadow: var(--shadow-sm);
+        animation: rise-in 0.6s var(--ease) both;
+        animation-delay: 0.1s;
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 7px 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--text-2);
+        cursor: pointer;
+        user-select: none;
+        transition: transform 160ms var(--ease), box-shadow 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease), opacity 160ms var(--ease);
+        animation: chip-in 0.4s var(--ease) both;
+      }
+
+      .legend-item:nth-child(1) { animation-delay: 0.02s; }
+      .legend-item:nth-child(2) { animation-delay: 0.08s; }
+      .legend-item:nth-child(3) { animation-delay: 0.14s; }
+      .legend-item:nth-child(4) { animation-delay: 0.2s; }
+      .legend-item:nth-child(5) { animation-delay: 0.26s; }
+
+      .legend-item:hover {
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-sm);
+        border-color: var(--border-strong);
+      }
+
+      .legend-item.active {
+        color: var(--text-1);
+        border-color: var(--border-strong);
+        box-shadow: var(--shadow-sm);
+      }
+
+      .legend.dim-others .legend-item:not(.active) {
+        opacity: 0.45;
+      }
+
+      .swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+      }
+
+      .controls {
+        display: inline-flex;
+        gap: 8px;
+      }
+
+      button {
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--text-1);
+        border-radius: 999px;
+        padding: 8px 16px;
+        font: inherit;
+        font-weight: 600;
+        font-size: 0.84rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: transform 160ms var(--ease), box-shadow 160ms var(--ease), background 160ms var(--ease), color 160ms var(--ease);
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-sm);
+      }
+
+      button.active {
+        background: var(--text-1);
+        color: white;
+        border-color: var(--text-1);
+      }
+
+      button .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #22c55e;
+        box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+        animation: soft-pulse 1.6s ease-in-out infinite;
+      }
+
+      button:not(.active) .dot {
+        background: var(--text-3);
+        box-shadow: none;
+        animation: none;
+      }
+
+      /* ---------------- diagram panel ---------------- */
+
+      .panel {
+        position: relative;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-lg);
+        overflow: hidden;
+        animation: rise-in 0.65s var(--ease) both;
+        animation-delay: 0.14s;
+      }
+
+      .viz-scroll {
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+      }
+
+      .viz-scroll::-webkit-scrollbar {
+        height: 10px;
+      }
+
+      .viz-scroll::-webkit-scrollbar-thumb {
+        background: var(--border-strong);
+        border-radius: 999px;
+      }
+
+      .viz-wrap {
+        position: relative;
+        min-width: 980px;
+      }
+
+      svg {
+        width: 100%;
+        height: auto;
+        display: block;
+        min-height: 940px;
+        background: linear-gradient(180deg, #ffffff, #f8faff 60%, #f5f7ff);
+      }
+
+      /* ---------------- tooltip ---------------- */
+
+      .tooltip {
+        position: absolute;
+        top: 22px;
+        right: 22px;
+        width: min(330px, calc(100vw - 72px));
+        padding: 0;
+        border-radius: var(--radius-md);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: linear-gradient(165deg, rgba(15, 20, 35, 0.97), rgba(9, 13, 26, 0.97));
+        color: #eef2ff;
+        box-shadow: 0 24px 60px rgba(2, 6, 23, 0.4);
+        backdrop-filter: blur(16px);
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+        pointer-events: none;
+        transition: opacity 220ms var(--ease), transform 220ms var(--ease);
+        overflow: hidden;
+      }
+
+      .tooltip.visible {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      .tooltip-accent {
+        height: 4px;
+        width: 100%;
+        background: var(--embed);
+        transition: background 200ms var(--ease);
+      }
+
+      .tooltip-body {
+        padding: 16px 18px 18px;
+      }
+
+      .tooltip h3 {
+        margin: 0 0 8px;
+        font-size: 1rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .tooltip p {
+        margin: 0 0 12px;
+        font-size: 0.9rem;
+        line-height: 1.55;
+        color: rgba(226, 232, 240, 0.88);
+      }
+
+      .tooltip code {
+        display: block;
+        padding: 11px 13px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: #a5d8ff;
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        line-height: 1.55;
+        white-space: pre-wrap;
+      }
+
+      .tooltip .hint {
+        margin: 0;
+        padding: 14px 18px;
+        font-size: 0.86rem;
+        color: rgba(226, 232, 240, 0.7);
+      }
+
+      /* ---------------- svg content styling ---------------- */
+
+      .section-title {
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        fill: var(--text-2);
+      }
+
+      .section-chip {
+        fill: var(--surface);
+        stroke: var(--border);
+        stroke-width: 1;
+      }
+
+      .label {
+        font-size: 13px;
+        font-weight: 500;
+        fill: var(--text-1);
+      }
+
+      .subtle {
+        font-size: 11px;
+        fill: var(--text-3);
+        font-weight: 500;
+      }
+
+      .token-label {
+        font-size: 11px;
+        font-weight: 700;
+        fill: white;
+        text-anchor: middle;
+        dominant-baseline: middle;
+      }
+
+      .token {
+        filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.28));
+      }
+
+      .component {
+        cursor: pointer;
+        transition: opacity 220ms var(--ease);
+      }
+
+      .component .component-box {
+        transition: stroke-width 220ms var(--ease), filter 220ms var(--ease), transform 220ms var(--ease);
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+
+      .component:hover .component-box,
+      .component:focus-visible .component-box {
+        stroke-width: 2.25;
+        filter: drop-shadow(0 16px 28px rgba(21, 30, 55, 0.18));
+        transform: translateY(-3px);
+      }
+
+      .component:focus-visible {
+        outline: none;
+      }
+
+      .component:hover .component-title,
+      .component:focus-visible .component-title {
+        fill: var(--text-1);
+      }
+
+      .component-box {
+        stroke: rgba(15, 23, 42, 0.1);
+        stroke-width: 1.4;
+      }
+
+      .component-title {
+        font-size: 13.5px;
+        font-weight: 700;
+        fill: var(--text-1);
+        letter-spacing: -0.01em;
+      }
+
+      .component-detail {
+        font-size: 11px;
+        fill: var(--text-2);
+        font-weight: 500;
+      }
+
+      .residual-line,
+      .attention-link,
+      .main-link {
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .main-link {
+        stroke: #a7b2c8;
+        stroke-width: 2.75;
+      }
+
+      .attention-link {
+        stroke: rgba(14, 164, 114, 0.5);
+        stroke-width: 2.75;
+      }
+
+      .residual-line {
+        stroke: var(--residual);
+        stroke-width: 2.5;
+        stroke-dasharray: 9 7;
+      }
+
+      .head-split {
+        fill: var(--attn-soft);
+        stroke: rgba(10, 125, 87, 0.35);
+        stroke-width: 1;
+        animation: soft-pulse 2.6s ease-in-out infinite;
+      }
+
+      .head-split:nth-of-type(1) { animation-delay: 0s; }
+      .head-split:nth-of-type(2) { animation-delay: 0.3s; }
+      .head-split:nth-of-type(3) { animation-delay: 0.6s; }
+      .head-split:nth-of-type(4) { animation-delay: 0.9s; }
+
+      .head-merge {
+        fill: rgba(14, 164, 114, 0.16);
+        stroke: rgba(10, 125, 87, 0.32);
+        stroke-width: 1;
+      }
+
+      .sequence-track {
+        fill: none;
+        stroke: rgba(148, 163, 184, 0.22);
+        stroke-width: 6;
+        stroke-linecap: round;
+      }
+
+      .encoder-stack,
+      .decoder-stack {
+        fill: rgba(248, 250, 255, 0.92);
+        stroke: rgba(148, 163, 184, 0.4);
+        stroke-width: 1.3;
+      }
+
+      .stack-badge {
+        fill: var(--surface);
+        stroke: var(--border-strong);
+        stroke-width: 1;
+      }
+
+      .logit-bar {
+        transform-box: fill-box;
+        transform-origin: bottom;
+        animation: grow-up 0.9s var(--ease) both;
+      }
+
+      /* dim components not matching the active legend category */
+      .panel.filtering .component[data-category]:not(.legend-match) {
+        opacity: 0.28;
+      }
+
+      /* ---------------- footer ---------------- */
+
+      .footer-note {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 18px;
+        padding: 16px 22px 20px;
+        border-top: 1px solid var(--border);
+        color: var(--text-3);
+        font-size: 0.85rem;
+        flex-wrap: wrap;
+      }
+
+      .footer-note code {
+        font-family: var(--font-mono);
+        background: var(--residual-soft);
+        padding: 2px 6px;
+        border-radius: 6px;
+        color: var(--text-2);
+      }
+
+      @media (max-width: 1080px) {
+        .page {
+          width: calc(100vw - 24px);
+          padding-top: 24px;
+        }
+
+        .hero {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .toolbar {
+          position: static;
+        }
+
+        svg {
+          min-height: 880px;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .tooltip {
+          left: 12px;
+          right: 12px;
+          top: auto;
+          bottom: 12px;
+          width: auto;
+          border-radius: var(--radius-md) var(--radius-md) 14px 14px;
+          transform: translateY(16px) scale(1);
+        }
+
+        .tooltip.visible {
+          transform: translateY(0) scale(1);
+        }
+
+        .stat-row {
+          width: 100%;
+        }
+
+        .stat-card {
+          flex: 1 1 45%;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.001ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.001ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="top-bar">
+        <div class="brand">
+          <span class="brand-mark">T</span>
+          transformer-from-scratch
+        </div>
+        <a class="repo-link" href="https://github.com/Praneeth16/transformer-from-scratch" target="_blank" rel="noopener">
+          View source on GitHub &#8599;
+        </a>
+      </div>
+
+      <div class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">Vaswani et al., 2017 &middot; Attention Is All You Need</span>
+          <h1>Transformer Encoder&ndash;Decoder</h1>
+          <p>
+            An interactive tour of the architecture implemented in <code>transformer.py</code> —
+            token embeddings, sinusoidal positional encoding, encoder self-attention, decoder masked
+            self-attention, encoder-decoder cross-attention, feed-forward networks, residual paths,
+            layer norms, and the final projection to logits. Hover any block for its math and role in
+            the forward pass.
+          </p>
+        </div>
+        <div class="stat-row" aria-label="Architecture stats">
+          <div class="stat-card"><div class="value">N</div><div class="label">Encoder layers</div></div>
+          <div class="stat-card"><div class="value">N</div><div class="label">Decoder layers</div></div>
+          <div class="stat-card"><div class="value">h</div><div class="label">Attention heads</div></div>
+          <div class="stat-card"><div class="value">d_model</div><div class="label">Hidden size</div></div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="legend dim-others" aria-label="Visualization legend and category filter" id="legend">
+          <div class="legend-item" data-category="embed"><span class="swatch" style="background: var(--embed)"></span>Embeddings</div>
+          <div class="legend-item" data-category="attn"><span class="swatch" style="background: var(--attn)"></span>Attention</div>
+          <div class="legend-item" data-category="ff"><span class="swatch" style="background: var(--ff)"></span>Feed-Forward</div>
+          <div class="legend-item" data-category="residual"><span class="swatch" style="background: var(--residual)"></span>Residual / Norm</div>
+          <div class="legend-item" data-category="decoder"><span class="swatch" style="background: var(--decoder)"></span>Decoder-only</div>
+        </div>
+        <div class="controls" aria-label="Animation controls">
+          <button id="toggle-flow" class="active" type="button"><span class="dot"></span>Pause flow</button>
+          <button id="reset-flow" type="button">Reset</button>
+        </div>
+      </div>
+
+      <div class="panel" id="panel">
+        <div class="viz-scroll">
+          <div class="viz-wrap">
+            <svg viewBox="0 0 1440 940" role="img" aria-labelledby="title desc">
+              <title id="title">Interactive Transformer architecture visualization</title>
+              <desc id="desc">
+                Full encoder-decoder Transformer diagram with example token sequences, multi-head attention,
+                positional encoding, residual connections, layer normalization, and output logits.
+              </desc>
+
+              <defs>
+                <marker id="arrow-gray" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto">
+                  <path d="M0,0 L14,7 L0,14 z" fill="#a7b2c8"></path>
+                </marker>
+                <marker id="arrow-green" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto">
+                  <path d="M0,0 L14,7 L0,14 z" fill="#0ea472"></path>
+                </marker>
+                <linearGradient id="embedGrad" x1="0" x2="1" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#eef1ff"></stop>
+                  <stop offset="100%" stop-color="#dde3ff"></stop>
+                </linearGradient>
+                <linearGradient id="attnGrad" x1="0" x2="1" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#eafcf3"></stop>
+                  <stop offset="100%" stop-color="#d3f5e3"></stop>
+                </linearGradient>
+                <linearGradient id="ffGrad" x1="0" x2="1" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#fef7e8"></stop>
+                  <stop offset="100%" stop-color="#fce9c2"></stop>
+                </linearGradient>
+                <linearGradient id="decoderGrad" x1="0" x2="1" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#f6f1ff"></stop>
+                  <stop offset="100%" stop-color="#eae0ff"></stop>
+                </linearGradient>
+                <radialGradient id="bgGlow" cx="50%" cy="0%" r="75%">
+                  <stop offset="0%" stop-color="#4361ee" stop-opacity="0.05"></stop>
+                  <stop offset="100%" stop-color="#4361ee" stop-opacity="0"></stop>
+                </radialGradient>
+              </defs>
+
+              <rect x="0" y="0" width="1440" height="940" fill="url(#bgGlow)"></rect>
+              <rect x="24" y="24" width="1392" height="892" rx="26" fill="rgba(255,255,255,0.6)" stroke="var(--border)" stroke-width="1"></rect>
+
+              <g opacity="0.7">
+                <path d="M70 158 H1368" stroke="var(--grid)" stroke-width="1"></path>
+                <path d="M70 496 H1368" stroke="var(--grid)" stroke-width="1"></path>
+                <path d="M70 826 H1368" stroke="var(--grid)" stroke-width="1"></path>
+              </g>
+
+              <rect x="70" y="64" width="118" height="26" rx="13" class="section-chip"></rect>
+              <text x="90" y="82" class="section-title">Encoder</text>
+
+              <rect x="70" y="502" width="118" height="26" rx="13" class="section-chip"></rect>
+              <text x="90" y="520" class="section-title">Decoder</text>
+
+              <rect x="1020" y="64" width="180" height="26" rx="13" class="section-chip"></rect>
+              <text x="1040" y="82" class="section-title">Prediction Head</text>
+
+              <g id="sequence-tracks">
+                <path class="sequence-track" d="M120 198 H336"></path>
+                <path class="sequence-track" d="M120 254 H336"></path>
+                <path class="sequence-track" d="M120 310 H336"></path>
+
+                <path class="sequence-track" d="M120 642 H336"></path>
+                <path class="sequence-track" d="M120 698 H336"></path>
+                <path class="sequence-track" d="M120 754 H336"></path>
+              </g>
+
+              <g>
+                <text x="90" y="128" class="label">Source tokens (3 example sequences)</text>
+                <text x="90" y="572" class="label">Target tokens shifted right</text>
+              </g>
+
+              <g id="encoder-inputs"></g>
+              <g id="decoder-inputs"></g>
+
+              <g class="component" data-category="embed" tabindex="0" data-title="Token Embedding" data-body="Discrete token ids are projected into dense vectors in d_model dimensions. The implementation in this repo multiplies embeddings by sqrt(d_model) before adding positional terms." data-math="x_embed = Embedding(tokens) * sqrt(d_model)">
+                <rect class="component-box" x="336" y="170" width="150" height="172" rx="18" fill="url(#embedGrad)"></rect>
+                <text x="411" y="216" text-anchor="middle" class="component-title">Token Embedding</text>
+                <text x="411" y="242" text-anchor="middle" class="component-detail">Lookup table</text>
+                <text x="411" y="260" text-anchor="middle" class="component-detail">src vocab -&gt; d_model</text>
+                <text x="411" y="300" text-anchor="middle" class="subtle">same shape across batch</text>
+              </g>
+
+              <g class="component" data-category="embed" tabindex="0" data-title="Positional Encoding" data-body="Sinusoidal features inject order without recurrence. Even dimensions use sine, odd dimensions use cosine, and the encoding is added to each token embedding." data-math="PE(pos, 2i) = sin(pos / 10000^(2i/d_model))
+PE(pos, 2i+1) = cos(pos / 10000^(2i/d_model))">
+                <rect class="component-box" x="512" y="170" width="164" height="172" rx="18" fill="url(#embedGrad)"></rect>
+                <text x="594" y="216" text-anchor="middle" class="component-title">Positional Encoding</text>
+                <text x="594" y="242" text-anchor="middle" class="component-detail">sin / cos features</text>
+                <text x="594" y="260" text-anchor="middle" class="component-detail">added to embeddings</text>
+                <g opacity="0.9">
+                  <path d="M548 296 C558 274, 568 274, 578 296 S598 318, 608 296 S628 274, 638 296" fill="none" stroke="#4361ee" stroke-width="2.2"></path>
+                  <path d="M548 315 C560 298, 572 298, 584 315 S608 332, 620 315 S644 298, 656 315" fill="none" stroke="#2f43c9" stroke-width="2.2" opacity="0.55"></path>
+                </g>
+              </g>
+
+              <rect class="encoder-stack" x="710" y="122" width="302" height="260" rx="24"></rect>
+              <rect class="stack-badge" x="734" y="134" width="130" height="24" rx="12"></rect>
+              <text x="746" y="151" class="label">&#215;N encoder layers</text>
+
+              <g class="component" data-category="attn" tabindex="0" data-title="Multi-Head Self-Attention" data-body="The encoder attends over the full source sequence. Queries, keys, and values are split into multiple heads so the model can learn distinct relationships in parallel." data-math="Attention(Q,K,V) = softmax(QK^T / sqrt(d_k)) V
+MultiHead = Concat(head_1 ... head_h) W_O">
+                <rect class="component-box" x="742" y="166" width="240" height="78" rx="18" fill="url(#attnGrad)"></rect>
+                <text x="862" y="195" text-anchor="middle" class="component-title">Multi-Head Self-Attention</text>
+                <text x="862" y="217" text-anchor="middle" class="component-detail">Q = K = V from encoder states</text>
+              </g>
+
+              <g id="encoder-heads">
+                <rect x="764" y="252" width="42" height="28" rx="10" class="head-split"></rect>
+                <rect x="814" y="252" width="42" height="28" rx="10" class="head-split"></rect>
+                <rect x="864" y="252" width="42" height="28" rx="10" class="head-split"></rect>
+                <rect x="914" y="252" width="42" height="28" rx="10" class="head-split"></rect>
+                <text x="785" y="270" text-anchor="middle" class="subtle">h1</text>
+                <text x="835" y="270" text-anchor="middle" class="subtle">h2</text>
+                <text x="885" y="270" text-anchor="middle" class="subtle">h3</text>
+                <text x="935" y="270" text-anchor="middle" class="subtle">h4</text>
+                <path class="attention-link" d="M862 244 C840 248, 815 250, 785 252" marker-end="url(#arrow-green)"></path>
+                <path class="attention-link" d="M862 244 C852 248, 846 250, 835 252" marker-end="url(#arrow-green)"></path>
+                <path class="attention-link" d="M862 244 C872 248, 878 250, 885 252" marker-end="url(#arrow-green)"></path>
+                <path class="attention-link" d="M862 244 C892 248, 916 250, 935 252" marker-end="url(#arrow-green)"></path>
+                <path class="attention-link" d="M785 280 C798 300, 816 308, 862 316" marker-end="url(#arrow-green)"></path>
+                <path class="attention-link" d="M835 280 C842 296, 850 304, 862 316" marker-end="url(#arrow-green)"></path>
+                <path class="attention-link" d="M885 280 C880 296, 874 304, 862 316" marker-end="url(#arrow-green)"></path>
+                <path class="attention-link" d="M935 280 C924 300, 908 308, 862 316" marker-end="url(#arrow-green)"></path>
+                <rect x="804" y="316" width="116" height="26" rx="11" class="head-merge"></rect>
+                <text x="862" y="333" text-anchor="middle" class="subtle">concat + W_O</text>
+              </g>
+
+              <g class="component" data-category="residual" tabindex="0" data-title="Residual Add + LayerNorm" data-body="Each sublayer is wrapped with a skip path and normalization. The residual path stabilizes optimization while LayerNorm keeps representations in a well-conditioned range." data-math="y = LayerNorm(x + Sublayer(x))">
+                <rect class="component-box" x="742" y="350" width="240" height="38" rx="14" fill="#f8fafc"></rect>
+                <text x="862" y="374" text-anchor="middle" class="component-title">Residual Add + LayerNorm</text>
+              </g>
+
+              <g class="component" data-category="ff" tabindex="0" data-title="Feed-Forward Network" data-body="A position-wise MLP follows attention in every encoder and decoder block. It expands each token representation independently and projects it back to d_model." data-math="FFN(x) = max(0, xW_1 + b_1) W_2 + b_2">
+                <rect class="component-box" x="742" y="402" width="240" height="78" rx="18" fill="url(#ffGrad)"></rect>
+                <text x="862" y="432" text-anchor="middle" class="component-title">Feed-Forward Network</text>
+                <text x="862" y="454" text-anchor="middle" class="component-detail">Linear -&gt; ReLU -&gt; Linear</text>
+              </g>
+
+              <g class="component" data-category="residual" tabindex="0" data-title="Residual Add + LayerNorm" data-body="The second encoder skip path wraps the feed-forward network. This repeats for every encoder layer in the stack." data-math="x_(l+1) = LayerNorm(x_l + FFN(x_l))">
+                <rect class="component-box" x="742" y="490" width="240" height="38" rx="14" fill="#f8fafc"></rect>
+                <text x="862" y="514" text-anchor="middle" class="component-title">Residual Add + LayerNorm</text>
+              </g>
+
+              <path class="residual-line" d="M730 206 C700 206, 700 368, 732 368" marker-end="url(#arrow-gray)"></path>
+              <path class="residual-line" d="M730 438 C700 438, 700 508, 732 508" marker-end="url(#arrow-gray)"></path>
+
+              <path class="main-link" d="M486 256 H512" marker-end="url(#arrow-gray)"></path>
+              <path class="main-link" d="M676 256 H708" marker-end="url(#arrow-gray)"></path>
+              <path class="main-link" d="M1012 256 H1084" marker-end="url(#arrow-gray)"></path>
+              <text x="1096" y="246" class="label">Encoder memory</text>
+              <text x="1096" y="264" class="subtle">context vectors passed to decoder cross-attention</text>
+
+              <g class="component" data-category="embed" tabindex="0" data-title="Target Embedding" data-body="Decoder inputs are previous target tokens, shifted right during training. They pass through the same embedding-plus-position pipeline as the source side." data-math="y_embed = Embedding(tgt_&lt;t) * sqrt(d_model)">
+                <rect class="component-box" x="336" y="614" width="150" height="172" rx="18" fill="url(#embedGrad)"></rect>
+                <text x="411" y="660" text-anchor="middle" class="component-title">Target Embedding</text>
+                <text x="411" y="686" text-anchor="middle" class="component-detail">shifted-right tokens</text>
+                <text x="411" y="704" text-anchor="middle" class="component-detail">teacher forcing input</text>
+              </g>
+
+              <g class="component" data-category="embed" tabindex="0" data-title="Positional Encoding" data-body="The decoder also needs token order. The same sinusoidal scheme is added before masked self-attention so each timestep carries both content and absolute position." data-math="decoder_in = Embedding(tgt) + PE">
+                <rect class="component-box" x="512" y="614" width="164" height="172" rx="18" fill="url(#embedGrad)"></rect>
+                <text x="594" y="660" text-anchor="middle" class="component-title">Positional Encoding</text>
+                <text x="594" y="686" text-anchor="middle" class="component-detail">order injected again</text>
+                <text x="594" y="704" text-anchor="middle" class="component-detail">for autoregressive decoding</text>
+                <g opacity="0.9">
+                  <path d="M548 740 C558 718, 568 718, 578 740 S598 762, 608 740 S628 718, 638 740" fill="none" stroke="#4361ee" stroke-width="2.2"></path>
+                  <path d="M548 759 C560 742, 572 742, 584 759 S608 776, 620 759 S644 742, 656 759" fill="none" stroke="#2f43c9" stroke-width="2.2" opacity="0.55"></path>
+                </g>
+              </g>
+
+              <rect class="decoder-stack" x="710" y="560" width="328" height="278" rx="24"></rect>
+              <rect class="stack-badge" x="734" y="572" width="130" height="24" rx="12"></rect>
+              <text x="746" y="589" class="label">&#215;N decoder layers</text>
+
+              <g class="component" data-category="decoder" tabindex="0" data-title="Masked Multi-Head Self-Attention" data-body="The decoder first attends only to earlier target positions using a causal mask. This prevents information leakage from future tokens during training and inference." data-math="scores = QK^T / sqrt(d_k) + mask
+mask keeps j &gt; i at -inf">
+                <rect class="component-box" x="742" y="604" width="264" height="68" rx="18" fill="url(#decoderGrad)"></rect>
+                <text x="874" y="631" text-anchor="middle" class="component-title">Masked Multi-Head Self-Attention</text>
+                <text x="874" y="651" text-anchor="middle" class="component-detail">causal mask blocks future tokens</text>
+              </g>
+
+              <g class="component" data-category="residual" tabindex="0" data-title="Residual Add + LayerNorm" data-body="The decoder applies the same residual-plus-normalization wrapper after masked self-attention." data-math="y = LayerNorm(x + MaskedSelfAttn(x))">
+                <rect class="component-box" x="742" y="682" width="264" height="34" rx="13" fill="#f8fafc"></rect>
+                <text x="874" y="704" text-anchor="middle" class="component-title">Residual Add + LayerNorm</text>
+              </g>
+
+              <g class="component" data-category="attn" tabindex="0" data-title="Encoder-Decoder Attention" data-body="Cross-attention queries come from the decoder, while keys and values come from encoder memory. This is where the target sequence conditions on the source sequence." data-math="CrossAttn(Q_dec, K_enc, V_enc)">
+                <rect class="component-box" x="742" y="726" width="264" height="68" rx="18" fill="url(#attnGrad)"></rect>
+                <text x="874" y="753" text-anchor="middle" class="component-title">Encoder-Decoder Attention</text>
+                <text x="874" y="773" text-anchor="middle" class="component-detail">queries decoder, keys/values encoder</text>
+              </g>
+
+              <g class="component" data-category="residual" tabindex="0" data-title="Residual Add + LayerNorm" data-body="Another skip path wraps cross-attention, preserving decoder state while incorporating source-conditioned context." data-math="z = LayerNorm(y + CrossAttn(y, memory))">
+                <rect class="component-box" x="742" y="804" width="264" height="34" rx="13" fill="#f8fafc"></rect>
+                <text x="874" y="826" text-anchor="middle" class="component-title">Residual Add + LayerNorm</text>
+              </g>
+
+              <g class="component" data-category="ff" tabindex="0" data-title="Feed-Forward Network" data-body="The decoder ends with the same position-wise MLP used on the encoder side, then one more residual and normalization step." data-math="DecoderLayer = LN(z + FFN(z))">
+                <rect class="component-box" x="1048" y="648" width="206" height="82" rx="18" fill="url(#ffGrad)"></rect>
+                <text x="1151" y="680" text-anchor="middle" class="component-title">Feed-Forward</text>
+                <text x="1151" y="702" text-anchor="middle" class="component-detail">position-wise MLP</text>
+              </g>
+
+              <g class="component" data-category="residual" tabindex="0" data-title="Residual Add + LayerNorm" data-body="Final decoder normalization before the linear vocabulary projection." data-math="h_t = LayerNorm(z + FFN(z))">
+                <rect class="component-box" x="1048" y="742" width="206" height="36" rx="13" fill="#f8fafc"></rect>
+                <text x="1151" y="765" text-anchor="middle" class="component-title">Residual Add + LayerNorm</text>
+              </g>
+
+              <g class="component" data-category="decoder" tabindex="0" data-title="Linear Projection to Logits" data-body="The decoder hidden state at each position is projected to the target vocabulary dimension. Softmax over these logits yields the next-token distribution." data-math="logits_t = h_t W_vocab + b
+p(next token) = softmax(logits_t)">
+                <rect class="component-box" x="1274" y="632" width="108" height="146" rx="18" fill="url(#decoderGrad)"></rect>
+                <text x="1328" y="674" text-anchor="middle" class="component-title">Output Logits</text>
+                <text x="1328" y="698" text-anchor="middle" class="component-detail">linear -&gt; vocab</text>
+                <text x="1328" y="716" text-anchor="middle" class="component-detail">softmax at inference</text>
+              </g>
+
+              <path class="main-link" d="M486 700 H512" marker-end="url(#arrow-gray)"></path>
+              <path class="main-link" d="M676 700 H708" marker-end="url(#arrow-gray)"></path>
+              <path class="main-link" d="M1006 760 H1048" marker-end="url(#arrow-gray)"></path>
+              <path class="main-link" d="M1254 705 H1274" marker-end="url(#arrow-gray)"></path>
+
+              <path class="residual-line" d="M730 638 C704 638, 704 698, 732 698" marker-end="url(#arrow-gray)"></path>
+              <path class="residual-line" d="M730 760 C704 760, 704 820, 732 820" marker-end="url(#arrow-gray)"></path>
+              <path class="residual-line" d="M1038 688 C1020 688, 1020 760, 1046 760" marker-end="url(#arrow-gray)"></path>
+
+              <path class="attention-link" d="M1084 272 C1140 272, 1138 744, 1008 744" marker-end="url(#arrow-green)"></path>
+              <text x="1110" y="470" class="subtle">encoder memory feeds cross-attention</text>
+
+              <g id="logit-bars">
+                <text x="1268" y="596" class="label">Next-token distribution</text>
+                <rect x="1288" y="796" width="16" height="48" rx="4" fill="#c7d6ff" class="logit-bar"></rect>
+                <rect x="1312" y="766" width="16" height="78" rx="4" fill="#7c93ff" class="logit-bar"></rect>
+                <rect x="1336" y="728" width="16" height="116" rx="4" fill="#4361ee" class="logit-bar"></rect>
+                <rect x="1360" y="782" width="16" height="62" rx="4" fill="#9aabff" class="logit-bar"></rect>
+                <text x="1296" y="860" text-anchor="middle" class="subtle">cat</text>
+                <text x="1320" y="860" text-anchor="middle" class="subtle">sat</text>
+                <text x="1344" y="860" text-anchor="middle" class="subtle">on</text>
+                <text x="1368" y="860" text-anchor="middle" class="subtle">mat</text>
+              </g>
+
+              <g>
+                <text x="90" y="872" class="label">Data flow</text>
+                <text x="164" y="872" class="subtle">Animated tokens move left-to-right through the encoder, then condition decoder predictions.</text>
+              </g>
+
+              <g id="flow-tokens"></g>
+            </svg>
+
+            <div class="tooltip" id="tooltip" aria-live="polite">
+              <div class="tooltip-accent" id="tooltip-accent"></div>
+              <div class="tooltip-body" id="tooltip-body">
+                <h3>Hover a block</h3>
+                <p>Move across the diagram to inspect what each Transformer component computes.</p>
+                <code>Attention, residual paths, and FFNs are all interactive.</code>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-note">
+          <div>
+            Built as a standalone SVG explainer for the implementation in <code>transformer.py</code>.
+          </div>
+          <div>Scroll horizontally on small screens &middot; click a legend chip to isolate a category</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const encoderSequences = [
+        ["The", "cat", "sat"],
+        ["A", "robot", "learns"],
+        ["Data", "flows", "in"]
+      ];
+
+      const decoderSequences = [
+        ["<bos>", "Le", "chat"],
+        ["<bos>", "Un", "robot"],
+        ["<bos>", "Les", "donnees"]
+      ];
+
+      const encoderInputGroup = document.getElementById("encoder-inputs");
+      const decoderInputGroup = document.getElementById("decoder-inputs");
+      const flowGroup = document.getElementById("flow-tokens");
+      const tooltip = document.getElementById("tooltip");
+      const tooltipAccent = document.getElementById("tooltip-accent");
+      const tooltipBody = document.getElementById("tooltip-body");
+      const toggleButton = document.getElementById("toggle-flow");
+      const resetButton = document.getElementById("reset-flow");
+      const legend = document.getElementById("legend");
+      const panel = document.getElementById("panel");
+
+      const ns = "http://www.w3.org/2000/svg";
+      let animationsRunning = true;
+      let flowDots = [];
+      let activeCategory = null;
+
+      const categoryAccent = {
+        embed: "var(--embed)",
+        attn: "var(--attn)",
+        ff: "var(--ff)",
+        residual: "var(--residual)",
+        decoder: "var(--decoder)"
+      };
+
+      function svgEl(tag, attrs = {}, text) {
+        const node = document.createElementNS(ns, tag);
+        Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+        if (text !== undefined) {
+          node.textContent = text;
+        }
+        return node;
+      }
+
+      function renderSequence(group, sequences, startY, palette) {
+        sequences.forEach((sequence, row) => {
+          sequence.forEach((token, index) => {
+            const x = 118 + index * 62;
+            const y = startY + row * 56;
+            const chip = svgEl("g", { class: "input-chip" });
+            chip.style.animationDelay = `${(row * 3 + index) * 60}ms`;
+            chip.appendChild(svgEl("rect", {
+              x,
+              y,
+              width: 52,
+              height: 28,
+              rx: 14,
+              fill: palette.fill,
+              stroke: palette.stroke,
+              "stroke-width": 1.2
+            }));
+            chip.appendChild(svgEl("text", {
+              x: x + 26,
+              y: y + 18,
+              class: "subtle",
+              "text-anchor": "middle"
+            }, token));
+            group.appendChild(chip);
+          });
+        });
+      }
+
+      function buildFlowDots() {
+        const specs = [
+          { label: "The", color: "#4361ee", dur: 11.5, delay: 0, path: "M144 198 C240 198, 320 198, 360 198 C420 198, 510 198, 594 198 C684 198, 760 194, 820 205 C884 217, 938 224, 1084 256 C1160 274, 1172 500, 980 742 C1060 742, 1120 742, 1284 704" },
+          { label: "cat", color: "#2f43c9", dur: 12.2, delay: 1.2, path: "M206 198 C292 198, 336 198, 380 198 C460 198, 528 198, 604 198 C692 198, 780 204, 862 216 C940 228, 984 240, 1084 256 C1168 280, 1166 540, 996 744 C1088 744, 1166 734, 1296 706" },
+          { label: "robot", color: "#0ea472", dur: 13.2, delay: 0.8, path: "M206 254 C280 254, 326 254, 372 254 C452 254, 536 254, 612 254 C694 254, 782 244, 862 216 C932 192, 984 212, 1084 256 C1168 294, 1158 600, 1000 746 C1088 744, 1166 730, 1320 704" },
+          { label: "<bos>", color: "#8b5cf6", dur: 10.7, delay: 0.3, path: "M144 642 C232 642, 316 642, 360 642 C436 642, 520 642, 594 642 C684 642, 766 640, 844 636 C916 632, 970 632, 1000 638 C1046 650, 1112 676, 1278 704" },
+          { label: "chat", color: "#6d38e0", dur: 11.9, delay: 2.2, path: "M268 642 C340 642, 378 642, 406 642 C462 642, 524 642, 596 642 C696 642, 780 636, 874 636 C938 636, 978 666, 1002 760 C1060 740, 1120 718, 1276 704" },
+          { label: "donnees", color: "#e08e0b", dur: 12.7, delay: 1.5, path: "M262 754 C330 754, 384 754, 410 754 C468 754, 528 754, 604 754 C690 754, 758 738, 874 760 C946 774, 986 772, 1000 760 C1068 740, 1140 718, 1286 704" }
+        ];
+
+        flowDots = specs.map((spec) => {
+          const path = svgEl("path", {
+            d: spec.path,
+            fill: "none",
+            stroke: "none"
+          });
+          const dot = svgEl("g", { class: "token" });
+          const circle = svgEl("circle", {
+            r: 14,
+            cx: 0,
+            cy: 0,
+            fill: spec.color
+          });
+          const text = svgEl("text", { class: "token-label", x: 0, y: 1 }, spec.label);
+          dot.append(path, circle, text);
+          flowGroup.appendChild(dot);
+          return { spec, path, dot };
+        });
+      }
+
+      function positionDot(item, progress) {
+        const total = item.path.getTotalLength();
+        const point = item.path.getPointAtLength(total * progress);
+        item.dot.setAttribute("transform", `translate(${point.x}, ${point.y})`);
+      }
+
+      function resetFlow() {
+        const now = performance.now();
+        flowDots.forEach((item) => {
+          item.startTime = now + item.spec.delay * 1000;
+          positionDot(item, 0);
+        });
+      }
+
+      function animateFlow(now) {
+        flowDots.forEach((item) => {
+          const elapsed = Math.max(0, now - item.startTime);
+          const progress = (elapsed % (item.spec.dur * 1000)) / (item.spec.dur * 1000);
+          positionDot(item, progress);
+        });
+        if (animationsRunning) {
+          requestAnimationFrame(animateFlow);
+        }
+      }
+
+      function startFlow() {
+        animationsRunning = true;
+        toggleButton.innerHTML = '<span class="dot"></span>Pause flow';
+        toggleButton.classList.add("active");
+        requestAnimationFrame(animateFlow);
+      }
+
+      function stopFlow() {
+        animationsRunning = false;
+        toggleButton.innerHTML = '<span class="dot"></span>Resume flow';
+        toggleButton.classList.remove("active");
+      }
+
+      function showTooltip(target) {
+        tooltip.classList.add("visible");
+        const category = target.dataset.category;
+        tooltipAccent.style.background = categoryAccent[category] || "var(--embed)";
+        tooltipBody.innerHTML = `
+          <h3>${target.dataset.title}</h3>
+          <p>${target.dataset.body}</p>
+          <code>${target.dataset.math.replace(/\n/g, "<br />")}</code>
+        `;
+      }
+
+      function bindTooltips() {
+        document.querySelectorAll(".component").forEach((component) => {
+          ["mouseenter", "focus"].forEach((eventName) => {
+            component.addEventListener(eventName, () => showTooltip(component));
+          });
+          ["mouseleave", "blur"].forEach((eventName) => {
+            component.addEventListener(eventName, () => {
+              tooltip.classList.remove("visible");
+            });
+          });
+        });
+      }
+
+      function applyFilter() {
+        const components = document.querySelectorAll(".component[data-category]");
+        if (!activeCategory) {
+          panel.classList.remove("filtering");
+          components.forEach((el) => el.classList.remove("legend-match"));
+          return;
+        }
+        panel.classList.add("filtering");
+        components.forEach((el) => {
+          el.classList.toggle("legend-match", el.dataset.category === activeCategory);
+        });
+      }
+
+      function bindLegend() {
+        legend.querySelectorAll(".legend-item").forEach((item) => {
+          item.addEventListener("click", () => {
+            const category = item.dataset.category;
+            if (activeCategory === category) {
+              activeCategory = null;
+            } else {
+              activeCategory = category;
+            }
+            legend.querySelectorAll(".legend-item").forEach((el) => {
+              el.classList.toggle("active", el.dataset.category === activeCategory);
+            });
+            applyFilter();
+          });
+        });
+      }
+
+      toggleButton.addEventListener("click", () => {
+        if (animationsRunning) {
+          stopFlow();
+        } else {
+          startFlow();
+        }
+      });
+
+      resetButton.addEventListener("click", () => {
+        resetFlow();
+        if (!animationsRunning) {
+          startFlow();
+        }
+      });
+
+      renderSequence(encoderInputGroup, encoderSequences, 184, { fill: "#eef1ff", stroke: "#b7c2ff" });
+      renderSequence(decoderInputGroup, decoderSequences, 628, { fill: "#f6f1ff", stroke: "#cdbdfb" });
+      buildFlowDots();
+      bindTooltips();
+      bindLegend();
+      resetFlow();
+      startFlow();
+    </script>
+  </body>
+</html>
